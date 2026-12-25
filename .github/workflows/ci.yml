@@ -20,3 +20,5 @@ jobs:
           python-version: '3.11'
       - name: Syntax validation
         run: python -m compileall -q example.py main.py unicornclock
+      - name: Weekday rendering tests
+        run: python -m unittest discover -s tests -v

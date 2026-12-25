@@ -65,6 +65,6 @@ def set_time(utc_offset=0):
 
     mktime += utc_offset * 3600
 
-    y, mo, d, h, m, s, _, _ = time.localtime(mktime)
+    y, mo, d, h, m, s, wd, _ = time.localtime(mktime)
 
     rtc.datetime((y, mo, d, wd, h, m, s, ss))

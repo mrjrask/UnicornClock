@@ -17,6 +17,7 @@ class Clock(ClockMixin, FontDriver):
     callback_after_init = None
     callback_hour_change = None
     callback_time_updated = None
+    callback_before_update = None
 
     is_running = True
 
@@ -38,6 +39,7 @@ class Clock(ClockMixin, FontDriver):
             rtc=None,
             callback_hour_change=None,
             space_between_char=None,
+            callback_before_update=None,
         ):
         super().__init__(galactic, graphics, font)
         self.requested_x, self.requested_y = x, y
@@ -52,12 +54,14 @@ class Clock(ClockMixin, FontDriver):
             else self.background_color
         )
         self.callback_hour_change = callback_hour_change
+        self.callback_before_update = callback_before_update
         if space_between_char:
             self.space_between_char = space_between_char
 
         if rtc is None:
             import machine
-            self.rtc = machine.RTC()
+            rtc = machine.RTC()
+        self.rtc = rtc
 
         self.update_settings()
 
@@ -140,10 +144,20 @@ class Clock(ClockMixin, FontDriver):
                     char,
                 )
 
+    def get_indicator_color(self):
+        """Return the time color represented by a single indicator pen."""
+        return self.font_color
+
+    def update_display(self):
+        """Draw companion widgets immediately before presenting each frame."""
+        if self.callback_before_update:
+            self.callback_before_update()
+        self.galactic.update(self.graphics)
+
     def write_time(self, time):
         self.graphics.set_pen(self.font_color)
         self.write_text(time, self.x, self.y)
-        self.galactic.update(self.graphics)
+        self.update_display()
 
     last_time = None
     async def update_time(self, time):
@@ -156,7 +170,7 @@ class Clock(ClockMixin, FontDriver):
                 self.callback_write_char(character, index)
                 self.write_char(character, self.x + offset, self.y)
 
-        self.galactic.update(self.graphics)
+        self.update_display()
 
         self.last_time = time
 
@@ -177,7 +191,7 @@ class Clock(ClockMixin, FontDriver):
             hour, minute, second = self.get_time()
 
             if not await self.need_update(hour, minute, second):
-                asyncio.sleep(0.25)
+                await asyncio.sleep(0.25)
                 continue
 
             if hour != self.last_hour and self.callback_hour_change:

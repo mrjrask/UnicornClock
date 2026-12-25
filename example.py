@@ -134,6 +134,9 @@ class NoSpaceClock(Clock):
 
 class SimpleClock(NoSpaceClock):
 
+    def get_indicator_color(self):
+        return WHITE
+
     def callback_write_char(self, char, index):
         if self.handle_hour_tens_off(char, index):
             return
@@ -344,13 +347,13 @@ async def buttons_handler(brightness, calendar, update_calendar):
             calendar.set_position(Position.LEFT)
             clock_kwargs = {
                 'x': Position.RIGHT,
-                'callback_hour_change': update_calendar,
+                'callback_before_update': update_calendar,
             }
         elif mode == 1:
             calendar.set_position(Position.RIGHT)
             clock_kwargs = {
                 'x': Position.LEFT,
-                'callback_hour_change': update_calendar,
+                'callback_before_update': update_calendar,
             }
         elif mode == 2:
             clock_kwargs = {
@@ -409,13 +412,14 @@ async def example():
 
     calendar = Calendar(galactic, graphics)
 
-    def update_calendar(*args):
+    def update_calendar():
+        calendar.weekday_color = clock.get_indicator_color()
         calendar.draw_all()
 
     asyncio.create_task(brightness.run())
     asyncio.create_task(buttons_handler(brightness, calendar, update_calendar))
 
-    await load_example(0, callback_hour_change=update_calendar)
+    await load_example(0, callback_before_update=update_calendar)
 
 
 def main():

@@ -23,12 +23,14 @@ class Calendar(ClockMixin):
             banner_color=None,
             day_color=None,
             rtc=None,
+            weekday_color=None,
         ):
         self.galactic = galactic
         self.graphics = graphics
         self.background_color = background_color
         self.banner_color = banner_color
         self.day_color = day_color
+        self.weekday_color = weekday_color
 
         if self.background_color is None:
             self.background_color = self.graphics.create_pen(255, 255, 255)
@@ -43,7 +45,8 @@ class Calendar(ClockMixin):
 
         if rtc is None:
             import machine
-            self.rtc = machine.RTC()
+            rtc = machine.RTC()
+        self.rtc = rtc
 
     def get_day(self):
         _, _, day, _, _, _, _, _ = self.rtc.datetime()
@@ -75,8 +78,21 @@ class Calendar(ClockMixin):
         self.graphics.set_pen(self.day_color)
         self.graphics.text(day, self.x + 1 + offset, self.y + 3, -1, 1)
 
+    def draw_weekday(self):
+        """Highlight a pair in the banner center row (RTC Monday = 0)."""
+        if self.weekday_color is None:
+            return
+        weekday = self.rtc.datetime()[3]
+        # Monday through Sunday, matching the supplied 12-column layout.
+        start = (1, 3, 5, 7, 9, 10, 0)[weekday]
+        with Clip(self.graphics, self.x, self.y, self.width,
+                  self.banner_height):
+            self.graphics.set_pen(self.weekday_color)
+            self.graphics.rectangle(self.x + start, self.y + 1, 2, 1)
+
     def draw_all(self, day=None):
         self.draw_frame()
+        self.draw_weekday()
 
         self.draw_day(str(day if day else self.get_day()))
 
