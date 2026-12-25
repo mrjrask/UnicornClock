@@ -36,7 +36,7 @@ class CharacterSlideEffect:
                     self.callback_write_char(character, index)
                     self.write_char(character, self.x + offset, y)
 
-            self.galactic.update(self.graphics)
+            self.update_display()
 
             if self.direction:
                 y += 1
@@ -71,6 +71,18 @@ class RainbowMixin:
         ]
 
         self.separator_color = self.graphics.create_pen(255, 255, 255)
+
+    def get_indicator_color(self):
+        # Match the hour-units digit; pixel effects use its first lit pixel.
+        i = 1
+        if not isinstance(self, RainbowCharEffect):
+            character = self.format_time(*self.get_time())[1]
+            px, _ = next(self.iter_pixel(character))
+            i = self.x + self.chars_bounds[1][1] + px
+        colour = self.hue_map[
+            int((i + self.hue_offset * self.width) % self.width)
+        ]
+        return self.graphics.create_pen(*colour)
 
     def set_pen(self, char, i):
         color = self.separator_color
@@ -142,7 +154,7 @@ class RainbowMoveEffect(RainbowMixin):
 
                 self.write_char(character, self.x + offset, self.y)
 
-        self.galactic.update(self.graphics)
+        self.update_display()
 
     async def callback_time_updated(self, hour, minute, second):
         self.hue_offset += 0.01
@@ -173,7 +185,7 @@ class SolidMoveEffect:
 
                 self.write_char(character, self.x + offset, self.y)
 
-        self.galactic.update(self.graphics)
+        self.update_display()
 
     async def need_update(self, hour, minute, second):
         return True
@@ -209,6 +221,9 @@ class HourlyColorCycleEffect:
                 existing_callback(hour)
 
         self.callback_hour_change = on_hour_change
+
+    def get_indicator_color(self):
+        return self.current_color
 
     def _shuffle_cycle_colors(self):
         self._cycle_order = list(self._cycle_colors)
@@ -283,7 +298,7 @@ class HourlyColorCycleEffect:
 
                 self.write_char(character, self.x + offset, self.y)
 
-        self.galactic.update(self.graphics)
+        self.update_display()
 
     async def need_update(self, hour, minute, second):
         if not getattr(self, "_startup_animation_done", False):
