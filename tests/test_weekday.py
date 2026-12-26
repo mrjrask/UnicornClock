@@ -5,7 +5,7 @@ import sys
 import time
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 
 class RTC:
@@ -115,7 +115,7 @@ class WeekdayTests(unittest.TestCase):
         self.assertEqual(g.pixels[5, 3], (4, 5, 6))
         self.assertEqual(g.pixels[6, 3], (255, 0, 0))
 
-    def test_every_effect_updates_indicator_before_every_frame(self):
+    def test_indicator_stays_date_blue_across_every_effect(self):
         for effect in example.effects:
             for position in (Position.LEFT, Position.RIGHT):
                 g, hardware = Graphics(), Galactic()
@@ -123,8 +123,8 @@ class WeekdayTests(unittest.TestCase):
                 calendar = Calendar(hardware, g, x=(Position.RIGHT if
                                     position == Position.LEFT else Position.LEFT),
                                     rtc=RTC())
+                calendar.weekday_color = calendar.day_color
                 def draw_calendar():
-                    calendar.weekday_color = clock.get_indicator_color()
                     calendar.draw_all()
                 clock = effect(hardware, g, x=position, rtc=RTC(),
                                am_pm_mode=True,
@@ -132,7 +132,8 @@ class WeekdayTests(unittest.TestCase):
                 frames = []
                 def check_frame(graphics):
                     color = graphics.pixels[calendar.x, 1]
-                    self.assertEqual(color, clock.get_indicator_color())
+                    self.assertEqual(color, (0, 0, 255))
+                    self.assertEqual(color, calendar.day_color)
                     self.assertEqual(graphics.pixels[calendar.x + 1, 1], color)
                     self.assertEqual(graphics.pixels[calendar.x + 2, 1], (255, 0, 0))
                     frames.append(color)
@@ -140,16 +141,37 @@ class WeekdayTests(unittest.TestCase):
                 asyncio.run(clock.need_update(1, 23, 45))
                 asyncio.run(clock.update_time(clock.format_time(1, 23, 45)))
                 self.assertTrue(frames)
-                # The chosen pen must match an actual pixel of the hour units.
+                # Exercise changing rainbow colors while the pair stays blue.
                 px, py = next(clock.iter_pixel('1'))
                 origin = clock.x + clock.chars_bounds[1][1]
                 start, _ = clock.chars_font_bounds['1']
-                self.assertEqual(g.pixels[origin + px - start, py], frames[-1])
+                time_color = g.pixels[origin + px - start, py]
                 if hasattr(clock, 'hue_offset'):
                     clock.hue_offset = 0.37
+                    clock.full_update()
                     asyncio.run(clock.update_time(clock.format_time(1, 23, 46)))
                     if not isinstance(clock, RainbowCharEffect):
-                        self.assertNotEqual(frames[0], frames[-1])
+                        self.assertNotEqual(
+                            time_color, g.pixels[origin + px - start, py])
+                    self.assertEqual(frames[-1], (0, 0, 255))
+
+    def test_example_uses_date_blue_without_reading_clock_color(self):
+        g = Graphics()
+        with patch('example.graphics', g), \
+                patch('example.clock', None), \
+                patch('example.Brightness') as brightness, \
+                patch('example.wlan_connection'), \
+                patch('example.asyncio.create_task',
+                      side_effect=lambda coro: coro.close()), \
+                patch('example.load_example', new_callable=AsyncMock) as load:
+            brightness.return_value.run = AsyncMock()
+            brightness.return_value.galactic.get_brightness.return_value = 0.1
+            asyncio.run(example.example())
+            draw_calendar = load.call_args.kwargs['callback_before_update']
+            draw_calendar()
+            self.assertEqual(g.pixels[0, 1], (0, 0, 255))
+            self.assertEqual(g.pixels[1, 1], (0, 0, 255))
+            self.assertEqual(g.pixels[2, 1], (255, 0, 0))
 
     def test_clock_only_has_no_calendar_callback(self):
         clock = Clock(Galactic(), Graphics(), rtc=RTC())

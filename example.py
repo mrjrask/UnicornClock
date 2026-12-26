@@ -411,9 +411,9 @@ async def example():
     wlan_connection()
 
     calendar = Calendar(galactic, graphics)
+    calendar.weekday_color = calendar.day_color
 
     def update_calendar():
-        calendar.weekday_color = clock.get_indicator_color()
         calendar.draw_all()
 
     asyncio.create_task(brightness.run())
