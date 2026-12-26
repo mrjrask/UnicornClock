@@ -15,7 +15,7 @@ These photos show the clock before the weekday indicator was added.
 - Four layouts: calendar left, calendar right, centred time with seconds, or centred time without seconds.
 - 12-hour or 24-hour time. In 12-hour mode, the leading hour zero is hidden; no AM/PM label is displayed.
 - Eleven selectable effects, including sliding digits, rainbows, six solid colors, and an hourly color cycle.
-- A date widget with a red banner and a two-pixel weekday indicator that follows the time color.
+- A date widget with a red banner and a two-pixel weekday indicator in the same blue as the date number.
 - Automatic brightness with sensor averaging, a stability delay, and gradual transitions; manual brightness is available on the device.
 - Layout, effect, and 12/24-hour settings saved after five seconds without changes and restored at startup.
 - Reusable clock, calendar, font, effect, positioning, and brightness helpers for your own programs.
@@ -75,7 +75,7 @@ The layout (`mode`), effect (`effect`), and hour format (`am_pm_mode`) are saved
 
 ## Weekday indicator
 
-The date's red banner is **12 pixels wide and 3 pixels high**. Two pixels in its center row use the time color to mark the day. All remaining banner pixels stay red.
+The date's red banner is **12 pixels wide and 3 pixels high**. Two pixels in its center row use the same blue as the date number (RGB `0, 0, 255`) to mark the day. All remaining banner pixels stay red.
 
 Columns below are numbered **1–12 from left to right**, matching the supplied illustration:
 
@@ -89,9 +89,7 @@ Columns below are numbered **1–12 from left to right**, matching the supplied 
 | Friday | 10–11 |
 | Saturday | 11–12 |
 
-The pair refreshes with each clock frame, so it follows the hourly color cycle and moving rainbow. It moves to the next day's position at local midnight and appears in both calendar layouts. The clock-only layouts omit the calendar and indicator.
-
-Solid and hourly cycle effects use their current digit color. Effects with several simultaneous colors use the **hour-units digit** as a reference: white in the simple effect, the digit's color in the character rainbow, or the first lit pixel's color in pixel rainbows. When the selected color matches the red banner, the pair blends into it.
+The pair stays blue while the time colors change. It moves to the next day's position at local midnight and appears in both calendar layouts. The clock-only layouts omit the calendar and indicator.
 
 ## Clock effects
 
@@ -115,7 +113,7 @@ The hourly cycle briefly previews white and its shuffled palette when it starts,
 
 ## Use the library
 
-Effects are mixins combined with `Clock`. This example shows a moving rainbow with a matching weekday indicator. It assumes the device's RTC has already been set, for example using `set_time()` after connecting to Wi-Fi.
+Effects are mixins combined with `Clock`. This example shows a moving rainbow with a blue weekday indicator. It assumes the device's RTC has already been set, for example using `set_time()` after connecting to Wi-Fi.
 
 ```python
 import uasyncio as asyncio
@@ -134,10 +132,10 @@ class RainbowClock(RainbowMoveEffect, Clock):
 galactic = GalacticUnicorn()
 graphics = PicoGraphics(DISPLAY_GALACTIC_UNICORN)
 calendar = Calendar(galactic, graphics, x=Position.LEFT)
+calendar.weekday_color = calendar.day_color
 
 
 def draw_calendar():
-    calendar.weekday_color = clock.get_indicator_color()
     calendar.draw_all()
 
 
@@ -159,7 +157,7 @@ async def run():
 asyncio.run(run())
 ```
 
-`callback_before_update` is synchronous and runs immediately before each rendered frame is sent to the LEDs, including animation frames. Draw companion widgets there to keep their colors in step with the clock. This setup does not need a separate `calendar.run()` task.
+`callback_before_update` is synchronous and runs immediately before each rendered frame is sent to the LEDs, including animation frames. Draw companion widgets there to refresh the date and weekday alongside the clock. This setup does not need a separate `calendar.run()` task.
 
 For a standalone calendar, pass a pen as `weekday_color` and use `calendar.run()`, which refreshes every 30 seconds. Leaving `weekday_color=None` keeps the banner solid. RTC weekday values follow MicroPython's convention: Monday is 0 and Sunday is 6.
 
@@ -170,7 +168,7 @@ Additional options:
 - `Position.LEFT`, `Position.CENTER`, and `Position.RIGHT`, or numeric coordinates, control horizontal placement.
 - `Brightness(galactic, level=50, mode=Brightness.MODE_AUTO)` supports automatic and manual operation.
 
-Custom effects can override `get_indicator_color()` to return the PicoGraphics pen the weekday pair should use. Explore [effects.py](unicornclock/effects.py), [widgets.py](unicornclock/widgets.py), and [fonts.py](unicornclock/fonts.py) to extend the display.
+Set `calendar.weekday_color = calendar.day_color` to reuse the date number's pen, or assign another pen for a custom indicator color. Explore [effects.py](unicornclock/effects.py), [widgets.py](unicornclock/widgets.py), and [fonts.py](unicornclock/fonts.py) to extend the display.
 
 ## Development
 
@@ -181,7 +179,7 @@ python -m compileall -q example.py main.py unicornclock tests
 python -m unittest discover -s tests -v
 ```
 
-The tests replace hardware APIs with fakes and cover weekday placement, banner clearing, effect color matching, frame callbacks, and local weekday changes across timezone boundaries. CI runs syntax validation and these tests. Check the final result on a Galactic Unicorn as well.
+The tests replace hardware APIs with fakes and cover weekday placement, banner clearing, a fixed blue indicator across all clock effects, frame callbacks, and local weekday changes across timezone boundaries. CI runs syntax validation and these tests. Check the final result on a Galactic Unicorn as well.
 
 Follow `flake8` and `isort` conventions when contributing, and use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commit messages.
 
