@@ -79,16 +79,18 @@ class Calendar(ClockMixin):
         self.graphics.text(day, self.x + 1 + offset, self.y + 3, -1, 1)
 
     def draw_weekday(self):
-        """Highlight a pair in the banner center row (RTC Monday = 0)."""
+        """Highlight weekdays with two LEDs and weekends with one."""
         if self.weekday_color is None:
             return
         weekday = self.rtc.datetime()[3]
         # Monday through Sunday, matching the supplied 12-column layout.
-        start = (1, 3, 5, 7, 9, 10, 0)[weekday]
+        start, width = (
+            (1, 2), (3, 2), (5, 2), (7, 2), (9, 2), (11, 1), (0, 1),
+        )[weekday]
         with Clip(self.graphics, self.x, self.y, self.width,
                   self.banner_height):
             self.graphics.set_pen(self.weekday_color)
-            self.graphics.rectangle(self.x + start, self.y + 1, 2, 1)
+            self.graphics.rectangle(self.x + start, self.y + 1, width, 1)
 
     def draw_all(self, day=None):
         self.draw_frame()

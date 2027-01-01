@@ -15,7 +15,7 @@ These photos show the clock before the weekday indicator was added.
 - Four layouts: calendar left, calendar right, centred time with seconds, or centred time without seconds.
 - 12-hour or 24-hour time. In 12-hour mode, the leading hour zero is hidden; no AM/PM label is displayed.
 - Eleven selectable effects, including sliding digits, rainbows, six solid colors, and an hourly color cycle.
-- A date widget with a red banner and a two-pixel weekday indicator in the same blue as the date number.
+- A date widget with a red banner and a weekday indicator in the same blue as the date number.
 - Automatic brightness with sensor averaging, a stability delay, and gradual transitions; manual brightness is available on the device.
 - Layout, effect, and 12/24-hour settings saved after five seconds without changes and restored at startup.
 - Reusable clock, calendar, font, effect, positioning, and brightness helpers for your own programs.
@@ -75,21 +75,21 @@ The layout (`mode`), effect (`effect`), and hour format (`am_pm_mode`) are saved
 
 ## Weekday indicator
 
-The date's red banner is **12 pixels wide and 3 pixels high**. Two pixels in its center row use the same blue as the date number (RGB `0, 0, 255`) to mark the day. All remaining banner pixels stay red.
+The date's red banner is **12 pixels wide and 3 pixels high**. Its center row marks the day in the same blue as the date number (RGB `0, 0, 255`): two LEDs for Monday–Friday, one leftmost LED for Sunday, and one rightmost LED for Saturday. All remaining banner pixels stay red.
 
 Columns below are numbered **1–12 from left to right**, matching the supplied illustration:
 
 | Day | Highlighted columns |
 | --- | --- |
-| Sunday | 1–2 |
+| Sunday | 1 |
 | Monday | 2–3 |
 | Tuesday | 4–5 |
 | Wednesday | 6–7 |
 | Thursday | 8–9 |
 | Friday | 10–11 |
-| Saturday | 11–12 |
+| Saturday | 12 |
 
-The pair stays blue while the time colors change. It moves to the next day's position at local midnight and appears in both calendar layouts. The clock-only layouts omit the calendar and indicator.
+The indicator stays blue while the time colors change. It moves to the next day's position at local midnight and appears in both calendar layouts. The clock-only layouts omit the calendar and indicator.
 
 ## Clock effects
 
