@@ -92,10 +92,10 @@ class WeekdayTests(unittest.TestCase):
             g, hardware, rtc = Graphics(), Galactic(), RTC()
             calendar = Calendar(hardware, g, x=x, rtc=rtc,
                                 weekday_color=(0, 255, 0))
-            for weekday, columns in ((6, (0, 1)), (0, (1, 2)),
+            for weekday, columns in ((6, (0,)), (0, (1, 2)),
                                      (1, (3, 4)), (2, (5, 6)),
                                      (3, (7, 8)), (4, (9, 10)),
-                                     (5, (10, 11)), (6, (0, 1))):
+                                     (5, (11,)), (6, (0,))):
                 rtc.value = (2025, 12, 28, weekday, 1, 23, 45, 0)
                 calendar.draw_all()
                 for row in range(3):
@@ -112,7 +112,7 @@ class WeekdayTests(unittest.TestCase):
         calendar.weekday_color = (4, 5, 6)
         calendar.draw_all()
         self.assertEqual(g.pixels[4, 3], (4, 5, 6))
-        self.assertEqual(g.pixels[5, 3], (4, 5, 6))
+        self.assertEqual(g.pixels[5, 3], (255, 0, 0))
         self.assertEqual(g.pixels[6, 3], (255, 0, 0))
 
     def test_indicator_stays_date_blue_across_every_effect(self):
@@ -134,14 +134,14 @@ class WeekdayTests(unittest.TestCase):
                     color = graphics.pixels[calendar.x, 1]
                     self.assertEqual(color, (0, 0, 255))
                     self.assertEqual(color, calendar.day_color)
-                    self.assertEqual(graphics.pixels[calendar.x + 1, 1], color)
+                    self.assertEqual(graphics.pixels[calendar.x + 1, 1], (255, 0, 0))
                     self.assertEqual(graphics.pixels[calendar.x + 2, 1], (255, 0, 0))
                     frames.append(color)
                 hardware.check_frame = check_frame
                 asyncio.run(clock.need_update(1, 23, 45))
                 asyncio.run(clock.update_time(clock.format_time(1, 23, 45)))
                 self.assertTrue(frames)
-                # Exercise changing rainbow colors while the pair stays blue.
+                # Exercise changing rainbow colors while the indicator stays blue.
                 px, py = next(clock.iter_pixel('1'))
                 origin = clock.x + clock.chars_bounds[1][1]
                 start, _ = clock.chars_font_bounds['1']
@@ -170,7 +170,7 @@ class WeekdayTests(unittest.TestCase):
             draw_calendar = load.call_args.kwargs['callback_before_update']
             draw_calendar()
             self.assertEqual(g.pixels[0, 1], (0, 0, 255))
-            self.assertEqual(g.pixels[1, 1], (0, 0, 255))
+            self.assertEqual(g.pixels[1, 1], (255, 0, 0))
             self.assertEqual(g.pixels[2, 1], (255, 0, 0))
 
     def test_clock_only_has_no_calendar_callback(self):
